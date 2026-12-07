@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Chronometraż</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#fff;--fg:#1c1c1e;--mut:#6b6b70;--line:#d6d6db;--head:#f2f2f5;--acc:#0a66d6;--stop:#c93a2b;--accfg:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17171a;--fg:#f2f2f5;--mut:#9a9aa2;--line:#3a3a40;--head:#242428;--acc:#4c9aff;--stop:#ff6b5c;--accfg:#10101a}}
+:root[data-theme="dark"]{--bg:#17171a;--fg:#f2f2f5;--mut:#9a9aa2;--line:#3a3a40;--head:#242428;--acc:#4c9aff;--stop:#ff6b5c;--accfg:#10101a}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px -apple-system,system-ui,"Segoe UI",sans-serif;padding:16px}
+h1{font-size:20px;margin:0 0 12px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.bar button{font:inherit;padding:10px 14px;border:1px solid var(--line);background:var(--head);color:var(--fg);border-radius:10px}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:1050px}
+th,td{border:1px solid var(--line);padding:0}
+th{background:var(--head);text-align:left;padding:8px;font-weight:600;font-size:14px}
+td.n{text-align:center;width:40px;color:var(--mut)}
+td input{width:100%;border:0;background:transparent;color:var(--fg);font:inherit;padding:14px 8px;min-height:52px}
+td input:focus{outline:2px solid var(--acc);outline-offset:-2px}
+td.t{text-align:center;font-variant-numeric:tabular-nums;width:140px}td.t input{text-align:center;font-variant-numeric:tabular-nums}td.dur{padding:0 8px;width:90px}
+td.b{width:250px;padding:6px}td.b .g{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+td.b button{font:inherit;font-size:14px;width:100%;padding:12px 4px;border:0;border-radius:10px;background:var(--acc);color:var(--accfg);font-weight:600}td.b button.alt{background:var(--head);color:var(--fg);border:1px solid var(--line)}td.b button.wide{width:100%}td.b button:disabled{opacity:.3}
+td.b button.stop{background:var(--stop)}
+td.b button.done{background:var(--head);color:var(--mut)}
+td.x{width:44px;text-align:center}
+td.x button{border:0;background:none;color:var(--mut);font-size:18px;padding:10px}
+.msg{color:var(--mut);font-size:14px;margin-top:10px;min-height:1.2em}
+</style>
+</head>
+<body>
+<h1>Chronometraż</h1>
+<div class="bar">
+<button id="add">+ Dodaj wiersz</button>
+<button id="copy">Kopiuj do Excela</button>
+<button id="clear">Wyczyść wszystko</button>
+</div>
+<div class="wrap"><table>
+<thead><tr><th>Lp.</th><th>Czynność</th><th>Opis</th><th>Początek</th><th>Koniec</th><th>Czas</th><th>Notatki</th><th>Przycisk</th><th></th></tr></thead>
+<tbody id="rows"></tbody>
+</table></div>
+<div class="msg" id="msg"></div>
+<script>
+var KEY="chronometraz-v1",rows=[];
+function load(){try{var s=localStorage.getItem(KEY);if(s)rows=JSON.parse(s)}catch(e){}if(!rows.length)rows=[blank(),blank(),blank()]}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(rows))}catch(e){}}
+function blank(){return{a:"",o:"",s:null,e:null,n:""}}
+function p2(n){return n<10?"0"+n:""+n}
+function hms(t){if(!t)return"";var d=new Date(t);return p2(d.getHours())+":"+p2(d.getMinutes())+":"+p2(d.getSeconds())}
+function dur(r){if(!r.s||!r.e)return"";var x=Math.round((r.e-r.s)/1000),sg=x<0?"-":"";x=Math.abs(x);return sg+Math.floor(x/3600)+":"+p2(Math.floor(x%3600/60))+":"+p2(x%60)}
+function say(t){document.getElementById("msg").textContent=t}
+function btnsHtml(i){var r=rows[i],q=rows[i-1],noPrev=!q||(!q.s&&!q.e);
+ function b(k,txt,cls,off){return '<button'+(cls?' class="'+cls+'"':'')+' data-b="'+k+'" data-i="'+i+'"'+(off?' disabled':'')+'>'+txt+'</button>'}
+ return '<div class="g">'+b("now","▶ Teraz","",!!r.s)+b("prev","↩ Od poprz.","alt",!!r.s||noPrev)+b("stop","■ Stop","stop",!r.s||!!r.e)+b("reset","↺ Wyzeruj","alt",!r.s&&!r.e)+'</div>'}
+function refreshRow(i){var tr=document.getElementById("rows").children[i];if(!tr)return;tr.querySelector(".dur").textContent=dur(rows[i]);tr.querySelector(".b").innerHTML=btnsHtml(i)}
+function render(){
+ var tb=document.getElementById("rows");tb.innerHTML="";
+ rows.forEach(function(r,i){
+  var tr=document.createElement("tr");
+  var btns=btnsHtml(i);
+  tr.innerHTML='<td class="n">'+(i+1)+'</td>'+
+   '<td><input data-f="a" data-i="'+i+'"></td>'+
+   '<td><input data-f="o" data-i="'+i+'"></td>'+
+   '<td class="t"><input type="time" step="1" data-t="s" data-i="'+i+'"></td><td class="t"><input type="time" step="1" data-t="e" data-i="'+i+'"></td><td class="t dur">'+dur(r)+'</td>'+
+   '<td><input data-f="n" data-i="'+i+'"></td>'+
+   '<td class="b">'+btns+'</td>'+
+   '<td class="x"><button data-x="'+i+'" title="Usuń wiersz">✕</button></td>';
+  tb.appendChild(tr);
+  tr.querySelectorAll("input[data-f]").forEach(function(inp){inp.value=r[inp.dataset.f]});tr.querySelectorAll("input[data-t]").forEach(function(inp){inp.value=hms(r[inp.dataset.t])});
+ });
+}
+document.addEventListener("input",function(ev){var t=ev.target;if(t.dataset&&t.dataset.f){rows[t.dataset.i][t.dataset.f]=t.value;save()}});
+document.addEventListener("click",function(ev){
+ var t=ev.target;if(t.dataset.x===undefined&&t.id!=="clear")pend=null;
+ if(t.dataset.b!==undefined){var i=+t.dataset.i,r=rows[i],k=t.dataset.b;
+  if(k==="now"){r.s=Date.now()}
+  else if(k==="prev"){var q=rows[i-1];
+   if(!q){say("To pierwszy wiersz, nie ma poprzedniego.");return}
+   if(!q.e&&q.s)q.e=Date.now();
+   if(!q.e){say("Poprzedni wiersz nie ma jeszcze żadnego czasu.");return}
+   r.s=q.e}
+  else if(k==="stop"){r.e=Date.now()}
+  else if(k==="reset"){r.s=null;r.e=null}
+  say("");save();render()}
+ else if(t.dataset.x!==undefined){var id="x"+t.dataset.x;if(pend!==id){pend=id;say("Dotknij ✕ jeszcze raz, żeby usunąć wiersz "+(+t.dataset.x+1)+".");return}pend=null;say("");rows.splice(t.dataset.x,1);if(!rows.length)rows.push(blank());save();render()}
+});
+document.addEventListener("change",function(ev){var t=ev.target;if(!t.dataset||!t.dataset.t)return;
+ var r=rows[t.dataset.i],f=t.dataset.t,v=t.value;
+ if(!v){r[f]=null}else{var m=v.split(":"),d=new Date(r[f]||Date.now());d.setHours(+m[0],+m[1],+(m[2]||0),0);r[f]=d.getTime()}
+ save();var ii=+t.dataset.i;refreshRow(ii);refreshRow(ii+1)});
+document.getElementById("add").onclick=function(){rows.push(blank());save();render();window.scrollTo(0,document.body.scrollHeight)};
+var pend=null;
+document.getElementById("clear").onclick=function(){if(pend!=="clear"){pend="clear";say("Dotknij „Wyczyść wszystko” jeszcze raz, żeby usunąć wszystkie wiersze.");return}pend=null;say("");rows=[blank(),blank(),blank()];save();render()};
+document.getElementById("copy").onclick=function(){
+ var tsv=["Lp.\tCzynność\tOpis\tPoczątek\tKoniec\tCzas\tNotatki"].concat(rows.map(function(r,i){
+  return [i+1,r.a,r.o,hms(r.s),hms(r.e),dur(r),r.n].join("\t")})).join("\n");
+ var ok=function(){say("Skopiowano. Wklej w Excelu (Ctrl+V / Wklej).")};
+ var fail=function(){say("Nie udało się skopiować automatycznie.")};
+ try{navigator.clipboard.writeText(tsv).then(ok,fail)}catch(e){fail()}
+};
+load();render();
+</script>
+</body>
+</html>
