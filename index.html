@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Chronometraż</title>
-<meta name="claude:search" content="Chronometraż: karta do ciągłej obserwacji czasu pracy, w której każdy wiersz to jedna czynność. Przyciski wpisują aktualną godzinę początku i końca, a strona liczy czas trwania, udział w całości i podsumowanie VA/NVA. Ma jasny i ciemny motyw, zapisuje wpisy w przeglądarce i pozwala zapisać tabelę do Excela. Przypomina arkusz Excela do pomiarów czasu (time study).">
+<meta name="claude:search" content="Chronometraż: karta do ciągłej obserwacji czasu pracy, w której każdy wiersz to jedna czynność. Przyciski wpisują aktualną godzinę początku i końca, a strona liczy czas trwania, udział w całości i podsumowanie VA/NVA/NNVA. Ma jasny i ciemny motyw, zapisuje wpisy w przeglądarce i pozwala zapisać tabelę do Excela. Przypomina arkusz Excela do pomiarów czasu (time study).">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -69,7 +69,7 @@ function say(t){document.getElementById("msg").textContent=t}
 function secs(r){return r.s&&r.e&&r.e>r.s?Math.round((r.e-r.s)/1000):0}
 function fmt(x){return Math.floor(x/3600)+":"+p2(Math.floor(x%3600/60))+":"+p2(x%60)}
 function pct(x,t){return t?(Math.round(x/t*1000)/10).toFixed(1).replace(".",",")+" %":""}
-function agg(){var o={tot:0,va:0,nva:0,oth:0};rows.forEach(function(r){var x=secs(r),c=(r.c||"").trim().toUpperCase();o.tot+=x;if(c==="VA")o.va+=x;else if(c==="NVA")o.nva+=x;else o.oth+=x});return o}
+function agg(){var o={tot:0,va:0,nva:0,nnva:0,oth:0};rows.forEach(function(r){var x=secs(r),c=(r.c||"").trim().toUpperCase();o.tot+=x;if(c==="VA")o.va+=x;else if(c==="NVA")o.nva+=x;else if(c==="NNVA")o.nnva+=x;else o.oth+=x});return o}
 function tfrac(t){var d=new Date(t);return(d.getHours()*3600+d.getMinutes()*60+d.getSeconds())/86400}
 function cell(v,z,w){return{t:"n",v:v,z:z,w:w}}
 function buildAoa(){var g=agg(),A=[["Karta chronometrażu – obserwacja ciągła"]];
@@ -79,7 +79,7 @@ function buildAoa(){var g=agg(),A=[["Karta chronometrażu – obserwacja ciągł
  rows.forEach(function(r,i){var x=secs(r);
   A.push([i+1,r.a||"",r.o||"",r.s?cell(tfrac(r.s),"hh:mm:ss",hms(r.s)):"",r.e?cell(tfrac(r.e),"hh:mm:ss",hms(r.e)):"",x?cell(x/86400,"[h]:mm:ss",fmt(x)):"",x?cell(x/g.tot,"0.0%",pct(x,g.tot)):"",r.u||"",r.c||"",r.w||"",r.n||""])});
  A.push([]);A.push(["Podsumowanie","Czas","Udział"]);
- [["VA",g.va],["NVA",g.nva],["Bez klasy",g.oth],["Razem",g.tot]].forEach(function(a){A.push([a[0],cell(a[1]/86400,"[h]:mm:ss",fmt(a[1])),g.tot?cell(a[1]/g.tot,"0.0%",pct(a[1],g.tot)):""])});
+ [["VA",g.va],["NVA",g.nva],["NNVA",g.nnva],["Bez klasy",g.oth],["Razem",g.tot]].forEach(function(a){A.push([a[0],cell(a[1]/86400,"[h]:mm:ss",fmt(a[1])),g.tot?cell(a[1]/g.tot,"0.0%",pct(a[1],g.tot)):""])});
  return A}
 function dl(blob,name){var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},4000)}
 function saveXlsx(){var A=buildAoa(),base="chronometraz_"+String(meta.id||"obserwacja").replace(/[^\w\-]+/g,"_")+"_"+(meta.data||"");
@@ -94,7 +94,7 @@ function saveXlsx(){var A=buildAoa(),base="chronometraz_"+String(meta.id||"obser
   dl(new Blob([csv],{type:"text/csv;charset=utf-8"}),base+".csv");
   say("Nie wczytała się biblioteka Excela, zapisano plik CSV (otwiera się w Excelu).");
  }}
-function sumLines(){var g=agg();return [["VA",g.va],["NVA",g.nva],["Bez klasy",g.oth],["Razem",g.tot]].map(function(a){return [a[0],fmt(a[1]),pct(a[1],g.tot)]})}
+function sumLines(){var g=agg();return [["VA",g.va],["NVA",g.nva],["NNVA",g.nnva],["Bez klasy",g.oth],["Razem",g.tot]].map(function(a){return [a[0],fmt(a[1]),pct(a[1],g.tot)]})}
 function stats(){var g=agg(),trs=document.getElementById("rows").children;
  rows.forEach(function(r,i){var c=trs[i]&&trs[i].querySelector(".shr");if(c)c.textContent=pct(secs(r),g.tot)});
  document.getElementById("sum").innerHTML='<thead><tr><th></th><th>Czas</th><th>Udział</th></tr></thead><tbody>'+sumLines().map(function(l){return '<tr><td>'+l[0]+'</td><td>'+l[1]+'</td><td>'+l[2]+'</td></tr>'}).join("")+'</tbody>'}
@@ -113,8 +113,8 @@ function render(){
    '<td class="t"><input type="time" step="1" data-t="s" data-i="'+i+'"></td><td class="t"><input type="time" step="1" data-t="e" data-i="'+i+'"></td><td class="t dur">'+dur(r)+'</td>'+
    '<td class="shr"></td>'+
    '<td><input data-f="u" data-i="'+i+'"></td>'+
-   '<td><input data-f="c" data-i="'+i+'"></td>'+
-   '<td><input data-f="w" data-i="'+i+'"></td>'+
+   '<td><select data-f="c" data-i="'+i+'"><option value="">—</option><option>VA</option><option>NVA</option><option>NNVA</option></select></td>'+
+   '<td><select data-f="w" data-i="'+i+'"><option value="">—</option><option>O</option><option>Z</option><option>W</option><option>NP</option><option>ZT</option><option>ZR</option><option>P</option></select></td>'+
    '<td><input data-f="n" data-i="'+i+'"></td>'+
    '<td class="b">'+btns+'</td>'+
    '<td class="x"><button data-x="'+i+'" title="Usuń wiersz">✕</button></td>';
