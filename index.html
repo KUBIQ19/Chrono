@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>Chronometraż</title>
+<meta name="claude:search" content="Chronometraż: karta do ciągłej obserwacji czasu pracy, w której każdy wiersz to jedna czynność. Przyciski wpisują aktualną godzinę początku i końca, a strona liczy czas trwania, udział w całości i podsumowanie VA/NVA. Ma jasny i ciemny motyw, zapisuje wpisy w przeglądarce i pozwala zapisać tabelę do Excela. Przypomina arkusz Excela do pomiarów czasu (time study).">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>
@@ -38,6 +40,7 @@ td.x button{border:0;background:none;color:var(--mut);font-size:18px;padding:10p
 <div class="meta" id="meta"></div>
 <div class="msg" style="margin:0 0 12px">Wpisuj godziny HH:MM:SS; jeden wiersz = jedna czynność. Czas i udziały obliczają się automatycznie.</div>
 <div class="bar">
+<button id="save">⬇ Zapisz Excel</button>
 <button id="add">+ Dodaj wiersz</button>
 <button id="copy">Kopiuj do Excela</button>
 <button id="clear">Wyczyść wszystko</button>
@@ -47,7 +50,7 @@ td.x button{border:0;background:none;color:var(--mut);font-size:18px;padding:10p
 <tbody id="rows"></tbody>
 </table></div>
 <table class="sum" id="sum"></table>
-<datalist id="muda"><option>Transport</option><option>Zapasy</option><option>Ruch</option><option>Oczekiwanie</option><option>Nadprodukcja</option><option>Nadmiar przetwarzania</option><option>Wady</option><option>Niewykorzystany potencjał</option></datalist>
+
 <div class="msg" id="msg"></div>
 <script>
 var KEY="chronometraz-v1",rows=[];
@@ -66,7 +69,31 @@ function say(t){document.getElementById("msg").textContent=t}
 function secs(r){return r.s&&r.e&&r.e>r.s?Math.round((r.e-r.s)/1000):0}
 function fmt(x){return Math.floor(x/3600)+":"+p2(Math.floor(x%3600/60))+":"+p2(x%60)}
 function pct(x,t){return t?(Math.round(x/t*1000)/10).toFixed(1).replace(".",",")+" %":""}
-function agg(){var o={tot:0,va:0,nva:0,oth:0};rows.forEach(function(r){var x=secs(r);o.tot+=x;if(r.c==="VA")o.va+=x;else if(r.c==="NVA")o.nva+=x;else o.oth+=x});return o}
+function agg(){var o={tot:0,va:0,nva:0,oth:0};rows.forEach(function(r){var x=secs(r),c=(r.c||"").trim().toUpperCase();o.tot+=x;if(c==="VA")o.va+=x;else if(c==="NVA")o.nva+=x;else o.oth+=x});return o}
+function tfrac(t){var d=new Date(t);return(d.getHours()*3600+d.getMinutes()*60+d.getSeconds())/86400}
+function cell(v,z,w){return{t:"n",v:v,z:z,w:w}}
+function buildAoa(){var g=agg(),A=[["Karta chronometrażu – obserwacja ciągła"]];
+ MF.forEach(function(f){A.push([f[1],meta[f[0]]||""])});
+ A.push([]);
+ A.push(["Lp.","Czynność","Opis","Początek","Koniec","Czas","Udział","Wykorzystywane narzędzia","Klasa VA/NVA","Zaobserwowane / wskazanie marnotrawstwa","Uwagi"]);
+ rows.forEach(function(r,i){var x=secs(r);
+  A.push([i+1,r.a||"",r.o||"",r.s?cell(tfrac(r.s),"hh:mm:ss",hms(r.s)):"",r.e?cell(tfrac(r.e),"hh:mm:ss",hms(r.e)):"",x?cell(x/86400,"[h]:mm:ss",fmt(x)):"",x?cell(x/g.tot,"0.0%",pct(x,g.tot)):"",r.u||"",r.c||"",r.w||"",r.n||""])});
+ A.push([]);A.push(["Podsumowanie","Czas","Udział"]);
+ [["VA",g.va],["NVA",g.nva],["Bez klasy",g.oth],["Razem",g.tot]].forEach(function(a){A.push([a[0],cell(a[1]/86400,"[h]:mm:ss",fmt(a[1])),g.tot?cell(a[1]/g.tot,"0.0%",pct(a[1],g.tot)):""])});
+ return A}
+function dl(blob,name){var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},4000)}
+function saveXlsx(){var A=buildAoa(),base="chronometraz_"+String(meta.id||"obserwacja").replace(/[^\w\-]+/g,"_")+"_"+(meta.data||"");
+ try{if(typeof XLSX==="undefined")throw 0;
+  var ws=XLSX.utils.aoa_to_sheet(A),wb=XLSX.utils.book_new();
+  ws["!cols"]=[{wch:14},{wch:28},{wch:28},{wch:11},{wch:11},{wch:11},{wch:9},{wch:26},{wch:14},{wch:34},{wch:28}];
+  XLSX.utils.book_append_sheet(wb,ws,"Chronometraż");
+  dl(new Blob([XLSX.write(wb,{bookType:"xlsx",type:"array"})],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}),base+".xlsx");
+  say("Zapisano plik Excel. Jeśli się nie pobrał, użyj „Kopiuj do Excela”.");
+ }catch(e){
+  var csv="\ufeff"+A.map(function(r){return r.map(function(c){var s=c&&c.w!==undefined?c.w:String(c);return '"'+s.replace(/"/g,'""')+'"'}).join(";")}).join("\r\n");
+  dl(new Blob([csv],{type:"text/csv;charset=utf-8"}),base+".csv");
+  say("Nie wczytała się biblioteka Excela, zapisano plik CSV (otwiera się w Excelu).");
+ }}
 function sumLines(){var g=agg();return [["VA",g.va],["NVA",g.nva],["Bez klasy",g.oth],["Razem",g.tot]].map(function(a){return [a[0],fmt(a[1]),pct(a[1],g.tot)]})}
 function stats(){var g=agg(),trs=document.getElementById("rows").children;
  rows.forEach(function(r,i){var c=trs[i]&&trs[i].querySelector(".shr");if(c)c.textContent=pct(secs(r),g.tot)});
@@ -86,8 +113,8 @@ function render(){
    '<td class="t"><input type="time" step="1" data-t="s" data-i="'+i+'"></td><td class="t"><input type="time" step="1" data-t="e" data-i="'+i+'"></td><td class="t dur">'+dur(r)+'</td>'+
    '<td class="shr"></td>'+
    '<td><input data-f="u" data-i="'+i+'"></td>'+
-   '<td><select data-f="c" data-i="'+i+'"><option value="">—</option><option>VA</option><option>NVA</option></select></td>'+
-   '<td><input data-f="w" list="muda" data-i="'+i+'"></td>'+
+   '<td><input data-f="c" data-i="'+i+'"></td>'+
+   '<td><input data-f="w" data-i="'+i+'"></td>'+
    '<td><input data-f="n" data-i="'+i+'"></td>'+
    '<td class="b">'+btns+'</td>'+
    '<td class="x"><button data-x="'+i+'" title="Usuń wiersz">✕</button></td>';
@@ -95,7 +122,7 @@ function render(){
   tr.querySelectorAll("[data-f]").forEach(function(inp){inp.value=r[inp.dataset.f]||""});tr.querySelectorAll("input[data-t]").forEach(function(inp){inp.value=hms(r[inp.dataset.t])});
  });
 }
-document.addEventListener("input",function(ev){var t=ev.target;if(t.dataset&&t.dataset.f){rows[t.dataset.i][t.dataset.f]=t.value;save()}});
+document.addEventListener("input",function(ev){var t=ev.target;if(t.dataset&&t.dataset.f){rows[t.dataset.i][t.dataset.f]=t.value;save();if(t.dataset.f==="c")stats()}});
 document.addEventListener("click",function(ev){
  var t=ev.target;if(t.dataset.x===undefined&&t.id!=="clear")pend=null;
  if(t.dataset.b!==undefined){var i=+t.dataset.i,r=rows[i],k=t.dataset.b;
@@ -125,7 +152,7 @@ document.getElementById("copy").onclick=function(){
  var fail=function(){say("Nie udało się skopiować automatycznie.")};
  try{navigator.clipboard.writeText(tsv).then(ok,fail)}catch(e){fail()}
 };
-var _r=render;render=function(){_r();stats()};load();metaInit();render();
+var _r=render;render=function(){_r();stats()};load();metaInit();render();document.getElementById("save").onclick=saveXlsx;
 </script>
 </body>
 </html>
