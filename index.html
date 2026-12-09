@@ -18,9 +18,15 @@ body{margin:0;background:var(--bg);color:var(--fg);font:16px -apple-system,syste
 h1{font-size:20px;margin:0 0 12px}
 .bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
 .bar button{font:inherit;padding:10px 14px;border:1px solid var(--line);background:var(--head);color:var(--fg);border-radius:10px}
-.wrap{overflow-x:auto}
-table{border-collapse:collapse;width:100%;min-width:1750px}
-th,td{border:1px solid var(--line);padding:0}
+.wrap{overflow:auto;max-height:75vh}
+.c1,.c2,.c3{position:sticky;background:var(--bg);z-index:2}
+.c1{left:0;min-width:40px;max-width:40px}
+.c2{left:40px;width:170px;min-width:170px;max-width:170px}
+.c3{left:210px;width:170px;min-width:170px;max-width:170px}
+thead th{position:sticky;top:0;z-index:3;background:var(--head)}
+thead th.c1,thead th.c2,thead th.c3{z-index:4;background:var(--head)}
+table{border-collapse:separate;border-spacing:0;border-top:1px solid var(--line);border-left:1px solid var(--line);width:100%;min-width:1750px}
+th,td{border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:0}
 th{background:var(--head);text-align:left;padding:8px;font-weight:600;font-size:14px}
 td.n{text-align:center;width:40px;color:var(--mut)}
 td input{width:100%;border:0;background:transparent;color:var(--fg);font:inherit;padding:14px 8px;min-height:52px}
@@ -30,7 +36,7 @@ td.b{width:250px;padding:6px}td.b .g{display:grid;grid-template-columns:1fr 1fr;
 td.b button{font:inherit;font-size:14px;width:100%;padding:12px 4px;border:0;border-radius:10px;background:var(--acc);color:var(--accfg);font-weight:600}td.b button.alt{background:var(--head);color:var(--fg);border:1px solid var(--line)}td.b button.wide{width:100%}td.b button:disabled{opacity:.3}
 td.b button.stop{background:var(--stop)}
 td.b button.done{background:var(--head);color:var(--mut)}
-td.x{width:44px;text-align:center}td select{width:100%;border:0;background:transparent;color:var(--fg);font:inherit;padding:14px 8px;min-height:52px}td input[data-f]{min-width:150px}td.shr{text-align:center;width:80px;font-variant-numeric:tabular-nums}.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-bottom:14px}.meta label{display:block;min-width:0;font-size:13px;color:var(--mut)}.meta input{display:block;width:100%;min-width:0;max-width:100%;-webkit-appearance:none;appearance:none;text-align:left;margin-top:4px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--fg);font:inherit;padding:10px;min-height:48px}.sum{width:auto;min-width:0;margin-top:16px}.meta input::-webkit-date-and-time-value{text-align:left;min-height:1.2em}.sum th,.sum td{padding:8px 16px;text-align:center}.sum td:first-child{text-align:left;font-weight:600}
+td.x{width:44px;text-align:center}td select{width:100%;border:0;background:transparent;color:var(--fg);font:inherit;padding:14px 8px;min-height:52px}td input[data-f]{min-width:150px}td.shr{text-align:center;width:80px;font-variant-numeric:tabular-nums}.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-bottom:14px}.meta label{display:block;min-width:0;font-size:13px;color:var(--mut)}.meta input{display:block;width:100%;min-width:0;max-width:100%;-webkit-appearance:none;appearance:none;text-align:left;margin-top:4px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--fg);font:inherit;padding:10px;min-height:48px}.sum{width:auto;min-width:0;margin-top:16px}.cnt{display:flex;align-items:center;gap:6px;color:var(--mut)}.cnt input{width:76px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--fg);font:inherit;padding:10px;text-align:center}.meta input::-webkit-date-and-time-value{text-align:left;min-height:1.2em}.sum th,.sum td{padding:8px 16px;text-align:center}.sum td:first-child{text-align:left;font-weight:600}
 td.x button{border:0;background:none;color:var(--mut);font-size:18px;padding:10px}
 .msg{color:var(--mut);font-size:14px;margin-top:10px;min-height:1.2em}
 </style>
@@ -41,12 +47,13 @@ td.x button{border:0;background:none;color:var(--mut);font-size:18px;padding:10p
 <div class="msg" style="margin:0 0 12px">Wpisuj godziny HH:MM:SS; jeden wiersz = jedna czynność. Czas i udziały obliczają się automatycznie.</div>
 <div class="bar">
 <button id="save">⬇ Zapisz Excel</button>
-<button id="add">+ Dodaj wiersz</button>
+<label class="cnt">Ile wierszy: <input id="cnt" type="number" min="1" max="100" value="1" inputmode="numeric"></label>
+<button id="add">+ Dodaj wiersze</button>
 <button id="copy">Kopiuj do Excela</button>
 <button id="clear">Wyczyść wszystko</button>
 </div>
 <div class="wrap"><table>
-<thead><tr><th>Lp.</th><th>Czynność</th><th>Opis</th><th>Początek</th><th>Koniec</th><th>Czas</th><th>Udział</th><th>Wykorzystywane narzędzia</th><th>Klasa VA/NVA</th><th>Zaobserwowane / wskazanie marnotrawstwa</th><th>Uwagi</th><th>Przycisk</th><th></th></tr></thead>
+<thead><tr><th class="c1">Lp.</th><th class="c2">Czynność</th><th class="c3">Opis</th><th>Początek</th><th>Koniec</th><th>Czas</th><th>Udział</th><th>Wykorzystywane narzędzia</th><th>Klasa VA/NVA</th><th>Zaobserwowane / wskazanie marnotrawstwa</th><th>Uwagi</th><th>Przycisk</th><th></th></tr></thead>
 <tbody id="rows"></tbody>
 </table></div>
 <table class="sum" id="sum"></table>
@@ -107,14 +114,14 @@ function render(){
  rows.forEach(function(r,i){
   var tr=document.createElement("tr");
   var btns=btnsHtml(i);
-  tr.innerHTML='<td class="n">'+(i+1)+'</td>'+
-   '<td><input data-f="a" data-i="'+i+'"></td>'+
-   '<td><input data-f="o" data-i="'+i+'"></td>'+
+  tr.innerHTML='<td class="n c1">'+(i+1)+'</td>'+
+   '<td class="c2"><input data-f="a" data-i="'+i+'"></td>'+
+   '<td class="c3"><input data-f="o" data-i="'+i+'"></td>'+
    '<td class="t"><input type="time" step="1" data-t="s" data-i="'+i+'"></td><td class="t"><input type="time" step="1" data-t="e" data-i="'+i+'"></td><td class="t dur">'+dur(r)+'</td>'+
    '<td class="shr"></td>'+
    '<td><input data-f="u" data-i="'+i+'"></td>'+
    '<td><select data-f="c" data-i="'+i+'"><option value="">—</option><option>VA</option><option>NVA</option><option>NNVA</option></select></td>'+
-   '<td><select data-f="w" data-i="'+i+'"><option value="">—</option><option>O</option><option>Z</option><option>W</option><option>NP</option><option>ZT</option><option>ZR</option><option>P</option></select></td>'+
+   '<td><select data-f="w" data-i="'+i+'"><option value="">—</option><option>Wady</option><option>Nadprodukcja</option><option>Oczekiwanie</option><option>Niewykorzystany potencjał</option><option>Transport</option><option>Zapasy</option><option>Zbędny ruch</option><option>Nadmierne przetwarzanie</option><option>Nie dotyczy</option></select></td>'+
    '<td><input data-f="n" data-i="'+i+'"></td>'+
    '<td class="b">'+btns+'</td>'+
    '<td class="x"><button data-x="'+i+'" title="Usuń wiersz">✕</button></td>';
@@ -141,7 +148,7 @@ document.addEventListener("change",function(ev){var t=ev.target;if(t.dataset&&t.
  var r=rows[t.dataset.i],f=t.dataset.t,v=t.value;
  if(!v){r[f]=null}else{var m=v.split(":"),d=new Date(r[f]||Date.now());d.setHours(+m[0],+m[1],+(m[2]||0),0);r[f]=d.getTime()}
  save();var ii=+t.dataset.i;refreshRow(ii);refreshRow(ii+1)});
-document.getElementById("add").onclick=function(){rows.push(blank());save();render();window.scrollTo(0,document.body.scrollHeight)};
+document.getElementById("add").onclick=function(){var n=parseInt(document.getElementById("cnt").value,10);if(!(n>0))n=1;if(n>100)n=100;for(var k=0;k<n;k++)rows.push(blank());save();render();say("Dodano wierszy: "+n+".")};
 var pend=null;
 document.getElementById("clear").onclick=function(){if(pend!=="clear"){pend="clear";say("Dotknij „Wyczyść wszystko” jeszcze raz, żeby usunąć wszystkie wiersze.");return}pend=null;say("");rows=[blank(),blank(),blank()];save();render()};
 document.getElementById("copy").onclick=function(){
